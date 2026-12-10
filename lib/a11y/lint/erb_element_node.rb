@@ -7,6 +7,9 @@ module A11y
     class ErbElementNode
       attr_reader :line, :configuration
 
+      # @param nokogiri_node [Nokogiri::XML::Element]
+      # @param line [Integer] 1-based line number in the template
+      # @param configuration [Configuration]
       def initialize(
         nokogiri_node:, line:, configuration: Configuration.new
       )
@@ -15,14 +18,18 @@ module A11y
         @configuration = configuration
       end
 
+      # @return [String] the lowercase HTML tag name, e.g. `"img"`
       def tag_name
         @nokogiri_node.name
       end
 
+      # @param name [String] attribute name, e.g. `"aria-label"`
+      # @return [Boolean]
       def attribute?(name)
         attributes.key?(name)
       end
 
+      # @return [Hash{String => String}] attribute values by name
       def attributes
         @attributes ||=
           @nokogiri_node
@@ -30,32 +37,43 @@ module A11y
           .transform_values(&:value)
       end
 
+      # @return [nil] an HTML element is never a Ruby method call
       def call_node
         nil
       end
 
+      # @return [nil] an HTML element has no Ruby code
       def ruby_code
         nil
       end
 
+      # @return [nil] an HTML element is never a helper block
       def block_body_codes
         nil
       end
 
+      # @return [Boolean] always false; an HTML element is never a
+      #   helper block
       def block_has_text_children?
         false
       end
 
+      # Whether the element or any descendant holds visible text or an
+      # ERB output tag, ignoring subtrees inside a configured
+      # hidden-wrapper class.
+      #
+      # @return [Boolean]
       def text_content?
         return false if inaccessible_wrapper?(@nokogiri_node)
 
         visible_text_or_output?(@nokogiri_node)
       end
 
-      # Returns direct element children wrapped as ErbElementNode objects.
-      # Excludes elements whose class attribute matches a configured
-      # hidden-wrapper class, since CSS-hidden subtrees do not contribute
-      # to the accessible name.
+      # The direct element children. Excludes elements whose class
+      # attribute matches a configured hidden-wrapper class, since
+      # CSS-hidden subtrees do not contribute to the accessible name.
+      #
+      # @return [Array<ErbElementNode>]
       def children
         @nokogiri_node.element_children.filter_map do |child|
           next if inaccessible_wrapper?(child)

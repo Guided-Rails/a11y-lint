@@ -34,12 +34,15 @@ module A11y
             helper_call.keyword?(:input_html, :"aria-labelledby")
         end
 
+        # @return [CallNode, nil] see {#find_input_call}
         def helper_call
           return @helper_call if defined?(@helper_call)
 
           @helper_call = find_input_call
         end
 
+        # @return [CallNode, nil] the node's outermost call if it is
+        #   `input` called on a receiver (e.g. `f.input`), otherwise nil
         def find_input_call
           return nil unless node.respond_to?(:ruby_code) && node.ruby_code
 

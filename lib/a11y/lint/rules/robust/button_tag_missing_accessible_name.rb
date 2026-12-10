@@ -26,6 +26,8 @@ module A11y
             helper_call.keyword?(:"aria-label")
         end
 
+        # @return [CallNode, nil] the node's call if it is a button_tag
+        #   call, otherwise nil
         def helper_call
           @helper_call ||= begin
             call = node.call_node

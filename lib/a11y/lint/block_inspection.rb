@@ -8,6 +8,11 @@ module A11y
     module BlockInspection
       ICON_HELPERS = %w[inline_svg icon svg_icon].freeze
 
+      # Whether the block renders nothing that could name its parent:
+      # no text, and only icon helpers or decorative images (or nothing
+      # at all).
+      #
+      # @return [Boolean]
       def block_has_only_icon_helpers?
         return false if block_has_text_children?
 
@@ -21,6 +26,8 @@ module A11y
 
       private
 
+      # @param code [String] Ruby source of one call in the block body
+      # @return [Boolean]
       def icon_helper?(code)
         call = RubyCode.new(code).receiverless_call_node
         call && ICON_HELPERS.include?(call.method_name)
@@ -30,6 +37,9 @@ module A11y
       # alt. A non-empty alt provides the accessible name, matching how
       # <a><img alt="Home"></a> is treated by
       # AnchorMissingAccessibleName#child_image_has_alt?.
+      #
+      # @param code [String] Ruby source of one call in the block body
+      # @return [Boolean]
       def decorative_image_tag?(code)
         call = RubyCode.new(code).receiverless_call_node
         call &&

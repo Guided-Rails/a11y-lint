@@ -6,21 +6,28 @@ module A11y
   module Lint
     # Wraps a Prism::CallNode with a rule-friendly query API.
     class CallNode
+      # @return [Prism::CallNode] the wrapped Prism node
       attr_reader :prism_node
 
+      # @param prism_node [Prism::CallNode]
       def initialize(prism_node)
         @prism_node = prism_node
       end
 
+      # @return [String] the called method's name, e.g. `"link_to"`
       def method_name
         @prism_node.name.to_s
       end
 
       # Checks for a keyword argument by name.
+      #
       #   keyword?(:alt)                       => alt: or "alt" =>
       #   keyword?(:aria, :label)              => aria: { label: ... }
       #   keyword?(:"aria-label")              => "aria-label" =>
       #   keyword?(:input_html, :aria, :label) => 3-level nested hash
+      #
+      # @param keys [Array<Symbol>] the key path, outermost key first
+      # @return [Boolean]
       def keyword?(*keys)
         return false unless (kw_hash = find_keyword_hash)
 
@@ -30,6 +37,10 @@ module A11y
       # True when `key:` is present and its value is the symbol literal
       # `:expected` (e.g. `keyword_symbol?(:as, :select)` matches
       # `as: :select`).
+      #
+      # @param key [Symbol]
+      # @param expected [Symbol]
+      # @return [Boolean]
       def keyword_symbol?(key, expected)
         return false unless (kw_hash = find_keyword_hash)
 
@@ -42,6 +53,8 @@ module A11y
       # True when the `label:` keyword is present and its value is
       # `false` or an empty string literal — i.e. the helper is being
       # told to omit any visible label.
+      #
+      # @return [Boolean]
       def label_hidden?
         return false unless (kw_hash = find_keyword_hash)
 
@@ -58,6 +71,9 @@ module A11y
       # statically proven empty, so treat as providing content).
       # False when the key is absent or the value is an empty string
       # literal.
+      #
+      # @param key [Symbol]
+      # @return [Boolean]
       def keyword_non_empty?(key)
         return false unless (kw_hash = find_keyword_hash)
 
@@ -70,6 +86,8 @@ module A11y
         true
       end
 
+      # @return [Array<Prism::Node>] the arguments that aren't keyword
+      #   arguments, in order
       def positional_args
         return [] unless @prism_node.arguments
 
@@ -88,7 +106,10 @@ module A11y
       end
 
       # Finds a receiverless call by method name in this node's
-      # subtree (including self). Returns a CallNode or nil.
+      # subtree (including self).
+      #
+      # @param name [String] the method name, e.g. `"image_tag"`
+      # @return [CallNode, nil] nil if there is no such call
       def find(name)
         found = search_for_call(@prism_node, name)
         found ? self.class.new(found) : nil
@@ -98,6 +119,10 @@ module A11y
 
       # Walks the (possibly nested) keyword hash following the given key
       # path. Each step except the last requires a HashNode value.
+      #
+      # @param hash_node [Prism::KeywordHashNode, Prism::HashNode]
+      # @param keys [Array<Symbol>] the key path, outermost key first
+      # @return [Boolean]
       def nested_keyword_in?(hash_node, keys)
         return false if keys.empty?
 
@@ -110,6 +135,8 @@ module A11y
         nested_keyword_in?(assoc.value, rest)
       end
 
+      # @return [Prism::KeywordHashNode, nil] nil if the call has no
+      #   keyword arguments
       def find_keyword_hash
         return unless @prism_node.arguments
 
@@ -118,6 +145,9 @@ module A11y
         end
       end
 
+      # @param assoc [Prism::Node] one element of a hash
+      # @return [String, nil] the key's name; nil for a `**splat`
+      #   element or a key that isn't a symbol or string literal
       def key_name(assoc)
         return unless assoc.is_a?(Prism::AssocNode)
 
@@ -127,6 +157,10 @@ module A11y
         end
       end
 
+      # @param node [Prism::Node] the root of the subtree to search
+      # @param name [String] the method name
+      # @return [Prism::CallNode, nil] the first receiverless call to
+      #   `name`, or nil if there is none
       def search_for_call(node, name)
         if node.is_a?(Prism::CallNode) &&
            node.receiver.nil? &&

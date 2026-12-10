@@ -6,6 +6,10 @@ module A11y
     class Offense
       attr_reader :rule, :filename, :line, :message
 
+      # @param rule [String] the rule's name, e.g. `"ImgMissingAlt"`
+      # @param filename [String]
+      # @param line [Integer] 1-based line number
+      # @param message [String]
       def initialize(rule:, filename:, line:, message:)
         @rule = rule
         @filename = filename
