@@ -43,7 +43,7 @@ module A11y
         def find_input_call
           return nil unless node.respond_to?(:ruby_code) && node.ruby_code
 
-          call = RubyCode.new(node.ruby_code).top_level_call_node
+          call = RubyCode.new(node.ruby_code).outermost_call_node
           return nil unless call && call.method_name == "input"
           return nil if call.prism_node.receiver.nil?
 

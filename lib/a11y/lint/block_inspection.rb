@@ -22,7 +22,7 @@ module A11y
       private
 
       def icon_helper?(code)
-        call = RubyCode.new(code).call_node
+        call = RubyCode.new(code).receiverless_call_node
         call && ICON_HELPERS.include?(call.method_name)
       end
 
@@ -31,7 +31,7 @@ module A11y
       # <a><img alt="Home"></a> is treated by
       # AnchorMissingAccessibleName#child_image_has_alt?.
       def decorative_image_tag?(code)
-        call = RubyCode.new(code).call_node
+        call = RubyCode.new(code).receiverless_call_node
         call &&
           call.method_name == "image_tag" &&
           !call.keyword_non_empty?(:alt)
