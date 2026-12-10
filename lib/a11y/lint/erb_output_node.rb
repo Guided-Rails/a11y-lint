@@ -32,7 +32,9 @@ module A11y
       end
 
       def call_node
-        @call_node ||= RubyCode.new(ruby_code).call_node
+        return @call_node if defined?(@call_node)
+
+        @call_node = RubyCode.new(ruby_code).receiverless_call_node
       end
 
       def block_has_text_children?

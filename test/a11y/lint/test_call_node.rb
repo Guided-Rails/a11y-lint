@@ -220,7 +220,7 @@ module A11y
       private
 
       def parse(code)
-        RubyCode.new(code).call_node
+        RubyCode.new(code).receiverless_call_node
       end
     end
   end
