@@ -1,16 +1,16 @@
 ---
-description: Plan and implement a GitHub issue end-to-end on a new branch
+description: Plan and implement a GitHub issue end-to-end on a new branch, then commit, push, and open a PR
 argument-hint: <issue-number>
-allowed-tools: Bash(gh issue view:*), Bash(gh repo view:*), Bash(git checkout:*), Bash(git switch:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(bundle exec:*), Bash(bin/setup:*), Bash(bin/console:*), Bash(grep:*), Bash(rg:*), Bash(ls:*), Bash(find:*), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(gh issue view:*), Bash(gh repo view:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(git fetch:*), Bash(git checkout:*), Bash(git switch:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(bundle exec:*), Bash(bin/setup:*), Bash(bin/console:*), Bash(grep:*), Bash(rg:*), Bash(ls:*), Bash(find:*), Read, Edit, Write, Glob, Grep
 ---
 
-Plan and implement GitHub issue **#$ARGUMENTS** in this repo, end-to-end, on a fresh branch. Do **not** commit or push — leave the working tree dirty for the user to review.
+Plan and implement GitHub issue **#$ARGUMENTS** in this repo, end-to-end, on a fresh branch. Once the suite is green, commit, push, and open a PR that closes the issue on merge.
 
 ## What to do
 
 1. **Fetch the issue.** Run `gh issue view $ARGUMENTS` (and `gh issue view $ARGUMENTS --comments` if there are comments) to read the title, body, and any discussion. Do **not** pass `--repo`.
 
-2. **Create a branch.** From the current branch, run `git checkout -b <slug>` where `<slug>` is `issue-$ARGUMENTS-<short-kebab-summary>` (e.g. `issue-87-anchor-button-phlex-helpers`). Keep it under ~50 chars. If the branch already exists, switch to it instead.
+2. **Create a branch from a fresh `origin/main`.** If `git status` shows uncommitted changes, stop and ask — they would follow you onto the new branch and into the PR. Otherwise run `git fetch origin main`, then `git switch -c <slug> origin/main`, where `<slug>` is `issue-$ARGUMENTS-<short-kebab-summary>` (e.g. `issue-87-anchor-button-phlex-helpers`). Keep it under ~50 chars. If the branch already exists, `git switch <slug>` instead.
 
 3. **Plan before coding.** Produce a short plan covering:
    - Which files you'll touch or create
@@ -26,17 +26,28 @@ Plan and implement GitHub issue **#$ARGUMENTS** in this repo, end-to-end, on a f
 
 5. **Run the suite until green.** `bundle exec rake` runs tests + RuboCop. Iterate on failures. If a fix is non-obvious, surface it before grinding.
 
-6. **Stop without committing.** Leave changes staged-or-unstaged in the working tree. In your final reply:
-   - List the branch name
+6. **Commit, push, and open a PR.** Only once `bundle exec rake` is green:
+   ```
+   git add <the files you changed>
+   git commit -m "<imperative subject>"
+   git push -u origin <slug>
+   gh pr create --title "<same subject>" --body "<short summary>
+
+   Closes #$ARGUMENTS"
+   ```
+   - Stage files by path rather than `git add -A`, and check `git status` first so nothing unrelated rides along.
+   - Match the subject style in `git log --oneline -20` (e.g. `Fix Phlex anchor/button false positives on forwarded &block`). Leave off the `(#N)` suffix — the squash merge adds it.
+   - The `Closes #$ARGUMENTS` line is what closes the issue when the PR merges. Do **not** pass `--repo`.
+
+7. **Report.** In your final reply:
+   - Print the PR URL and the branch name
    - Summarize what changed (files added/modified, tests added)
-   - Confirm `bundle exec rake` is green (or call out what's still failing and why)
-   - Suggest the next command (`git add -A && git commit -m "..."` or a `gh pr create` once the user is ready) — but do **not** run it
+   - Confirm `bundle exec rake` is green
 
 ## Out of scope
 
-- Committing, pushing, or opening a PR
+- Merging the PR
 - Cross-repo support
-- Auto-closing the issue
 - Picking the issue automatically (always passed explicitly)
 
 ## Style notes
