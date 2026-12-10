@@ -11,12 +11,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     name: Ruby ${{ matrix.ruby }}
+    # Ruby head is an early warning for the next release, so it may fail
+    # without failing the workflow. Every other version is required.
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       matrix:
         ruby:
           - '3.3'
           - '3.4'
           - '4.0'
+        include:
+          - ruby: head
+            experimental: true
 
     steps:
       - uses: actions/checkout@v4
