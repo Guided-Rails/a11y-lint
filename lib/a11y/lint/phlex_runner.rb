@@ -11,11 +11,18 @@ module A11y
     class PhlexRunner
       PHLEX_PATTERN = /\bdef\s+view_template\b/
 
+      # @param rules [Array<Class<NodeRule>>, nil] the rule classes to
+      #   check; defaults to the configuration's enabled rules
+      # @param configuration [Configuration]
       def initialize(rules = nil, configuration: Configuration.new)
         @rules = rules || configuration.enabled_rules
         @configuration = configuration
       end
 
+      # @param source [String] the Ruby file's source
+      # @param filename [String] the name to report offenses under
+      # @return [Array<Offense>] empty if the file isn't a Phlex view
+      #   (it has no `def view_template`)
       def run(source, filename:)
         return [] unless source.match?(PHLEX_PATTERN)
 
@@ -31,6 +38,10 @@ module A11y
 
       attr_reader :rules, :configuration
 
+      # Checks every receiverless call in the subtree.
+      #
+      # @param node [Prism::Node]
+      # @return [void]
       def walk(node)
         if (call = PhlexCall.wrap(node))
           process_call(call)
@@ -39,10 +50,14 @@ module A11y
         end
       end
 
+      # @param call [PhlexCall]
+      # @return [void]
       def process_call(call)
         call.tag? ? check_tag(call) : check_helper(call)
       end
 
+      # @param call [PhlexCall] an HTML tag call
+      # @return [void]
       def check_tag(call)
         children = collect_block_children(call.block_node)
         has_text = call.forwarded_block? ||
@@ -58,6 +73,8 @@ module A11y
         )
       end
 
+      # @param call [PhlexCall] a non-tag method call
+      # @return [void]
       def check_helper(call)
         codes, has_text = analyze_helper_block(call)
         helper = PhlexNode.build_helper(
@@ -70,12 +87,21 @@ module A11y
         walk_block(call.block_node)
       end
 
+      # @param block_node [Prism::BlockNode, nil]
+      # @return [Array<PhlexNode>] the tags nested in the block, minus
+      #   any with a configured inaccessible-wrapper class
       def collect_block_children(block_node)
         return [] unless block_node
 
         [].tap { |c| gather_children(block_node, c) }
       end
 
+      # Checks every call under `parent`, appending the tags it finds
+      # to `result`.
+      #
+      # @param parent [Prism::Node]
+      # @param result [Array<PhlexNode>] mutated in place
+      # @return [void]
       def gather_children(parent, result)
         parent.child_nodes.compact.each do |child|
           child_call = PhlexCall.wrap(child)
@@ -120,6 +146,10 @@ module A11y
         call.class_values.any? { |klass| classes.include?(klass) }
       end
 
+      # @param call [PhlexCall] a non-tag method call
+      # @return [Array((Array<String>, nil), Boolean)] the Ruby source
+      #   of each helper call in the call's block (nil if there are
+      #   none), and whether the block emits text
       def analyze_helper_block(call)
         block = call.block_node
         return [nil, false] unless block

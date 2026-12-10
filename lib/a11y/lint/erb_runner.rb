@@ -14,11 +14,17 @@ module A11y
         link meta param source track wbr
       ].freeze
 
+      # @param rules [Array<Class<NodeRule>>, nil] the rule classes to
+      #   check; defaults to the configuration's enabled rules
+      # @param configuration [Configuration]
       def initialize(rules = nil, configuration: Configuration.new)
         @rules = rules || configuration.enabled_rules
         @configuration = configuration
       end
 
+      # @param source [String] the ERB template's source
+      # @param filename [String] the name to report offenses under
+      # @return [Array<Offense>]
       def run(source, filename:)
         @filename = filename
         @offenses = []
@@ -81,6 +87,13 @@ module A11y
         )
       end
 
+      # @param source [String] the whole template
+      # @param code [String] the Ruby code of one output tag
+      # @param match_end [Integer] the offset in `source` just past
+      #   that tag
+      # @return [Array((Array<String>, nil), Boolean)] see
+      #   {#visible_codes_and_text}; `[nil, false]` if the tag doesn't
+      #   open a block or the block is never closed
       def extract_block_info(source, code, match_end)
         return [nil, false] unless code.match?(/\s+do\s*\z/)
 
@@ -92,8 +105,15 @@ module A11y
         visible_codes_and_text(block_content)
       end
 
-      # Returns [visible_codes, visible_non_output_text?] where "visible"
-      # means not inside a hidden-wrapper element (per configuration).
+      # Splits a block's content into its output tags and whether it has
+      # any other text, counting only what is "visible": not inside a
+      # hidden-wrapper element (per configuration).
+      #
+      # @param block_content [String] the template source between a
+      #   block's opening tag and its `end`
+      # @return [Array(Array<String>, Boolean)] the Ruby code of each
+      #   visible output tag, and whether there is visible text besides
+      #   the output tags
       def visible_codes_and_text(block_content)
         indexed_codes = []
         html = indexed_marker_html(block_content, indexed_codes)

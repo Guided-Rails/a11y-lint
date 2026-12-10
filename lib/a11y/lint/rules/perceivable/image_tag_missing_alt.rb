@@ -17,6 +17,8 @@ module A11y
           !image_tag || image_tag.keyword?(:alt)
         end
 
+        # @return [CallNode, nil] the image_tag call in the node, or
+        #   nil if it has none
         def image_tag
           @image_tag ||= node.call_node&.find("image_tag")
         end

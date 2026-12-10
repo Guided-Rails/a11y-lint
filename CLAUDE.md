@@ -16,6 +16,7 @@ a11y-lint is a Ruby gem (v0.1.0) for accessibility linting. It uses the `A11y::L
 - **Run linter:** `bundle exec rake rubocop`
 - **Run a11y-lint on files:** `bundle exec a11y-lint [file_or_directory ...]`
 - **Interactive console with gem loaded:** `bin/console`
+- **Build API docs / validate YARD tags:** `bundle exec yard`
 
 ## Architecture
 
@@ -41,6 +42,18 @@ Each rule targets **one element or helper**, unless multiple elements share iden
 - HTML/helper pairs mirror each other (e.g., `ImgMissingAlt` / `ImageTagMissingAlt`)
 
 Do not bundle unrelated elements or helpers into a single rule just because they share a WCAG criterion.
+
+## Documentation
+
+Code comments follow [YARD](https://yardoc.org) conventions. `lib/a11y/lint/ruby_code.rb` is the reference example.
+
+- **Class and module comments** stay plain prose.
+- **Methods** get `@param` and `@return` tags where the type isn't obvious from the name — especially where a raw `Prism::CallNode` could be mistaken for the gem's `CallNode` wrapper, or where a return can be `nil`. Obvious methods need no comment at all.
+- Once a method has a doc comment, tag it completely: every parameter, plus `@return` (including `[Boolean]` on predicates and `[void]` when the result is unused).
+- Put the prose description first, then a blank `#` line, then the tags. Say when and why a value is `nil` in the tag's description (`@return [CallNode, nil] nil if the code has no method call`).
+- Indent example code two spaces past the `#`, with blank `#` lines around it.
+
+`bundle exec yard` builds the docs into `doc/` (git-ignored) and fails on malformed tags, such as a `@param` naming a parameter that doesn't exist. `.yardopts` includes private methods, since most of the gem is internal API.
 
 ## Code Style
 

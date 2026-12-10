@@ -32,6 +32,8 @@ module A11y
           end
         end
 
+        # @param child [ErbElementNode, PhlexNode] an img element
+        # @return [Boolean]
         def non_empty_alt?(child)
           alt = child.attributes["alt"]
           alt.is_a?(String) && !alt.strip.empty?

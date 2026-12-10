@@ -121,10 +121,15 @@ module A11y
         ]
       ).freeze
 
+      # @param method_name [String]
+      # @return [Boolean] whether Phlex defines it as an HTML tag method
       def html_tag?(method_name)
         HTML_TAGS.include?(method_name)
       end
 
+      # @param method_name [String] a Phlex tag method name, e.g.
+      #   `"template_tag"`
+      # @return [String] the HTML tag it renders, e.g. `"template"`
       def html_tag_name(method_name)
         TAG_ALIASES.fetch(method_name, method_name)
       end

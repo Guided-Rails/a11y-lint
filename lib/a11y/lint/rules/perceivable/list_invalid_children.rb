@@ -21,12 +21,16 @@ module A11y
           LIST_TAGS.include?(@node.tag_name) && invalid_children.any?
         end
 
+        # @return [Array<ErbElementNode, PhlexNode>]
         def invalid_children
           @invalid_children ||= @node.children.reject do |child|
             ALLOWED_CHILDREN.include?(child.tag_name)
           end
         end
 
+        # @param parent [String] the list's tag name
+        # @param child [String] the offending child's tag name
+        # @return [String]
         def offense_message(parent, child)
           "<#{parent}> must only directly contain <li>, <script>, " \
             "or <template> elements, found <#{child}> (WCAG 1.3.1)"

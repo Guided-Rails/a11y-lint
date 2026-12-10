@@ -28,6 +28,8 @@ module A11y
             helper_call.keyword?(:"aria-label")
         end
 
+        # @return [CallNode, nil] the node's call if it is a link_to or
+        #   external_link_to call, otherwise nil
         def helper_call
           @helper_call ||= begin
             call = node.call_node
@@ -35,6 +37,8 @@ module A11y
           end
         end
 
+        # @param method_name [String] the helper that was called
+        # @return [String]
         def offense_message(method_name)
           <<~MSG.strip
             #{method_name} missing an accessible name \

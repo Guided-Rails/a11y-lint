@@ -6,6 +6,10 @@ module A11y
   module Lint
     # Command-line interface for running accessibility linting.
     class CLI
+      # @param argv [Array<String>] command-line arguments: options
+      #   followed by file or directory paths
+      # @param stdout [IO] receives offenses and the summary
+      # @param stderr [IO] receives warnings
       def initialize(argv, stdout: $stdout, stderr: $stderr)
         @argv = argv
         @stdout = stdout
@@ -13,6 +17,10 @@ module A11y
         @config_path = nil
       end
 
+      # Lints the files named on the command line and prints the results.
+      #
+      # @return [Integer] the process exit status: 1 if any offenses
+      #   were found, 0 otherwise
       def run
         parse_options!
         files = resolve_files(@argv)
@@ -54,11 +62,17 @@ module A11y
         end
       end
 
+      # @param paths [Array<String>] files and directories; defaults to
+      #   the current directory when empty
+      # @return [Array<String>] the sorted paths of the files to lint
       def resolve_files(paths)
         paths = ["."] if paths.empty?
         paths.flat_map { |path| expand_path(path) }.sort
       end
 
+      # @param path [String] a file or directory
+      # @return [Array<String>] the file itself, or every `.erb` and
+      #   `.rb` file under the directory; empty if the path doesn't exist
       def expand_path(path)
         if File.directory?(path)
           Dir.glob(File.join(path, "**", "*.{erb,rb}"))
@@ -70,6 +84,8 @@ module A11y
         end
       end
 
+      # @param files [Array<String>] paths of the files to lint
+      # @return [Array<Offense>]
       def lint_files(files)
         configuration = load_configuration
         erb_runner = ErbRunner.new(configuration:)
