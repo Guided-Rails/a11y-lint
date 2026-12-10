@@ -11,12 +11,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     name: Ruby ${{ matrix.ruby }}
+    # Ruby head is an early warning for the next release, so it may fail
+    # without failing the workflow. Every other version is required.
+    continue-on-error: ${{ matrix.experimental == true }}
+    env:
+      # Precompiled native gems (e.g. Nokogiri) cap their supported Ruby
+      # version, so Ruby head has to compile them from source instead.
+      BUNDLE_FORCE_RUBY_PLATFORM: ${{ matrix.experimental == true }}
+      # The Bundler pinned in Gemfile.lock may not run on Ruby head, so head
+      # uses the Bundler it ships with instead of switching to the pinned one.
+      BUNDLE_VERSION: ${{ matrix.experimental == true && 'system' || 'lockfile' }}
     strategy:
       matrix:
         ruby:
           - '3.3'
           - '3.4'
           - '4.0'
+        include:
+          - ruby: head
+            experimental: true
 
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +37,7 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
+          bundler: ${{ matrix.experimental == true && 'default' || 'Gemfile.lock' }}
           bundler-cache: true
       - name: Run the default task
         run: bundle exec rake
