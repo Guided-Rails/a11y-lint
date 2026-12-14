@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `HeadingLevelSkipped` rule: reports a heading that is more than one level below the previous heading in the same file, such as an `<h2>` followed by an `<h4>` (WCAG 1.3.1). The file's first heading is never reported, and moving back up any number of levels is fine. Headings in separate `if`/`else`, `unless`, `case`, and ternary branches are not read one after another: each branch is compared with the heading before the conditional, and a heading after the conditional is reported only if it skips a level whichever branch was rendered. In Phlex views each method is checked on its own. Enabled by default; disable with `HeadingLevelSkipped: { Enabled: false }`. Heading structure across layouts, views, and partials is out of scope and needs a rendered-page check such as axe-core's `heading-order`
+- `FileRule`, a base class for rules that need to see a whole file rather than one node. `ErbRunner` and `PhlexRunner` accept `FileRule` subclasses alongside `NodeRule` subclasses
+
 ### Removed
 
 - **Breaking:** Slim support has been dropped. `.slim` files are no longer discovered or linted, and `SlimRunner`, `SlimNode`, and `SlimLoadError` have been removed along with the `slim` development dependency. a11y-lint now targets ERB and Phlex only

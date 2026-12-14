@@ -168,7 +168,53 @@ module A11y
         assert_instance_of(ErbOutputNode, nodes[0])
       end
 
+      def test_runs_node_rules_and_file_rules_together
+        source = <<~ERB
+          <h2>Billing</h2>
+          <img src="chart.png">
+          <h4>Invoices</h4>
+        ERB
+        rules = [Rules::ImgMissingAlt, Rules::HeadingLevelSkipped]
+
+        offenses = ErbRunner.new(rules).run(source, filename: "test.html.erb")
+
+        assert_equal(
+          [["ImgMissingAlt", 2], ["HeadingLevelSkipped", 3]],
+          offenses.map { |offense| [offense.rule, offense.line] }
+        )
+      end
+
+      def test_file_rule_gets_the_template_as_one_scope
+        source = <<~ERB
+          <h1>Account</h1>
+          <% if admin? %>
+            <h2>Billing</h2>
+          <% else %>
+            <h2>Plan</h2>
+          <% end %>
+        ERB
+
+        scopes = collect_scopes(source)
+
+        assert_equal(1, scopes.length)
+        h1, branches = scopes[0]
+        assert_equal("h1", h1.tag_name)
+        assert_equal(
+          [[3], [5]],
+          branches.alternatives.map { |nodes| nodes.map(&:line) }
+        )
+      end
+
       private
+
+      def collect_scopes(source)
+        seen = nil
+        spy = Class.new(FileRule) do
+          define_method(:check) { seen = scopes }
+        end
+        ErbRunner.new([spy]).run(source, filename: "test.html.erb")
+        seen
+      end
 
       def multiline_source
         <<~ERB

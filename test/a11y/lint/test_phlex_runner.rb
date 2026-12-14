@@ -241,7 +241,62 @@ module A11y
         assert_empty(offenses)
       end
 
+      def test_runs_node_rules_and_file_rules_together
+        source = <<~RUBY
+          class HomeView < Phlex::HTML
+            def view_template
+              h2 { "Billing" }
+              img(src: "chart.png")
+              h4 { "Invoices" }
+            end
+          end
+        RUBY
+        rules = [Rules::ImgMissingAlt, Rules::HeadingLevelSkipped]
+
+        offenses = run_linter(source, rules: rules)
+
+        assert_equal(
+          [["ImgMissingAlt", 4], ["HeadingLevelSkipped", 5]],
+          offenses.map { |offense| [offense.rule, offense.line] }
+        )
+      end
+
+      def test_file_rule_gets_one_scope_per_method
+        source = <<~RUBY
+          class HomeView < Phlex::HTML
+            def view_template
+              h1 { "Account" }
+              admin? ? h2 { "Billing" } : h2 { "Plan" }
+            end
+
+            def footer_links
+              h3 { "Links" }
+            end
+          end
+        RUBY
+
+        scopes = collect_scopes(source)
+
+        assert_equal(2, scopes.length)
+        h1, branches = scopes[0]
+        assert_equal("h1", h1.tag_name)
+        assert_equal(
+          [%w[h2], %w[h2]],
+          branches.alternatives.map { |nodes| nodes.map(&:tag_name) }
+        )
+        assert_equal(%w[h3], scopes[1].map(&:tag_name))
+      end
+
       private
+
+      def collect_scopes(source)
+        seen = nil
+        spy = Class.new(FileRule) do
+          define_method(:check) { seen = scopes }
+        end
+        PhlexRunner.new([spy]).run(source, filename: "test_view.rb")
+        seen
+      end
 
       def run_linter(source, filename: "test_view.rb", rules: [Rules::ImgMissingAlt])
         PhlexRunner.new(rules).run(source, filename: filename)

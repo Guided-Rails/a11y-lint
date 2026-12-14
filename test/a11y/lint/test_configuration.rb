@@ -34,6 +34,24 @@ module A11y
         assert(config.enabled?("SomeOtherRule"))
       end
 
+      def test_enabled_rules_includes_node_rules_and_file_rules
+        rules = Configuration.new.enabled_rules
+
+        assert_includes(rules, Rules::ImgMissingAlt)
+        assert_includes(rules, Rules::HeadingLevelSkipped)
+      end
+
+      def test_enabled_rules_excludes_a_disabled_file_rule
+        config = Configuration.new(
+          "HeadingLevelSkipped" => { "Enabled" => false }
+        )
+
+        rules = config.enabled_rules
+
+        refute_includes(rules, Rules::HeadingLevelSkipped)
+        assert_includes(rules, Rules::ImgMissingAlt)
+      end
+
       def test_load_from_yaml_file
         Dir.mktmpdir do |dir|
           path = File.join(dir, ".a11y-lint.yml")

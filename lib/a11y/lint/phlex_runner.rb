@@ -11,11 +11,13 @@ module A11y
     class PhlexRunner
       PHLEX_PATTERN = /\bdef\s+view_template\b/
 
-      # @param rules [Array<Class<NodeRule>>, nil] the rule classes to
-      #   check; defaults to the configuration's enabled rules
+      # @param rules [Array<Class<NodeRule>, Class<FileRule>>, nil] the
+      #   rule classes to check; defaults to the configuration's enabled
+      #   rules
       # @param configuration [Configuration]
       def initialize(rules = nil, configuration: Configuration.new)
-        @rules = rules || configuration.enabled_rules
+        rules ||= configuration.enabled_rules
+        @file_rules, @rules = rules.partition { |rule| rule < FileRule }
         @configuration = configuration
       end
 
@@ -29,14 +31,60 @@ module A11y
         @source = source
         @filename = filename
         @offenses = []
+        @tag_nodes = {}.compare_by_identity
 
-        walk(Prism.parse(source).value)
+        program = Prism.parse(source).value
+        walk(program)
+        check_file_rules(program)
         @offenses
       end
 
       private
 
-      attr_reader :rules, :configuration
+      # `rules` holds the per-node rules.
+      attr_reader :rules, :file_rules, :configuration
+
+      # Each method is its own scope: see {FileRule}.
+      #
+      # @param program [Prism::ProgramNode] the whole parsed file
+      # @return [void]
+      def check_file_rules(program)
+        return if file_rules.empty?
+
+        builder = SequenceBuilder.new { |prism_node| @tag_nodes[prism_node] }
+        scopes = method_definitions(program).map do |definition|
+          builder.build(definition.body)
+        end
+        file_rules.each do |rule_class|
+          @offenses.concat(rule_class.check(scopes, filename: @filename))
+        end
+      end
+
+      # @param node [Prism::Node]
+      # @return [Array<Prism::DefNode>] every method defined under the
+      #   node, in source order
+      def method_definitions(node)
+        return [node] if node.is_a?(Prism::DefNode)
+
+        node.child_nodes.compact.flat_map { |c| method_definitions(c) }
+      end
+
+      # Builds the node for a tag call and remembers which call it came
+      # from, so {#check_file_rules} can reuse the node instead of
+      # building a second one.
+      #
+      # @param call [PhlexCall] an HTML tag call
+      # @param children [Array<PhlexNode>] the tags nested in its block
+      # @param text_content [Boolean] whether the tag emits text
+      # @return [PhlexNode]
+      def build_tag_node(call, children:, text_content:)
+        @tag_nodes[call.call_node] = PhlexNode.build_tag(
+          call.call_node,
+          children: children,
+          text_content: text_content,
+          configuration: configuration
+        )
+      end
 
       # Checks every receiverless call in the subtree.
       #
@@ -64,12 +112,7 @@ module A11y
                    call.arg_has_text? ||
                    call.block_has_text?(children)
         check_node(
-          PhlexNode.build_tag(
-            call.call_node,
-            children: children,
-            text_content: has_text,
-            configuration: configuration
-          )
+          build_tag_node(call, children: children, text_content: has_text)
         )
       end
 
@@ -122,10 +165,7 @@ module A11y
                      kids,
                      accessible_wrapper: accessible_wrapper_tag?(call)
                    )
-        tag = PhlexNode.build_tag(
-          call.call_node, children: kids, text_content: has_text,
-                          configuration: configuration
-        )
+        tag = build_tag_node(call, children: kids, text_content: has_text)
         check_node(tag)
         result << tag unless inaccessible_wrapper_tag?(call)
       end

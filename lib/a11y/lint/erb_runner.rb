@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "nokogiri"
+require_relative "erb_runner/marked_html"
+require_relative "erb_runner/scope_builder"
 
 module A11y
   module Lint
@@ -14,11 +16,13 @@ module A11y
         link meta param source track wbr
       ].freeze
 
-      # @param rules [Array<Class<NodeRule>>, nil] the rule classes to
-      #   check; defaults to the configuration's enabled rules
+      # @param rules [Array<Class<NodeRule>, Class<FileRule>>, nil] the
+      #   rule classes to check; defaults to the configuration's enabled
+      #   rules
       # @param configuration [Configuration]
       def initialize(rules = nil, configuration: Configuration.new)
-        @rules = rules || configuration.enabled_rules
+        rules ||= configuration.enabled_rules
+        @file_rules, @rules = rules.partition { |rule| rule < FileRule }
         @configuration = configuration
       end
 
@@ -37,11 +41,12 @@ module A11y
 
       private
 
-      attr_reader :rules, :configuration
+      # `rules` holds the per-node rules.
+      attr_reader :rules, :file_rules, :configuration
 
       def check_html_nodes(source)
-        html = source.gsub(ERB_OUTPUT_TAG, ERB_OUTPUT_MARKER)
-        html = html.gsub(ERB_TAG, "")
+        marked_html = MarkedHtml.new(source)
+        html = marked_html.html
         doc = Nokogiri::HTML4::DocumentFragment.parse(html)
 
         doc.traverse do |nokogiri_node|
@@ -51,6 +56,35 @@ module A11y
           node = build_erb_element_node(nokogiri_node)
           check_node(node)
         end
+
+        check_file_rules(doc, marked_html)
+      end
+
+      # An ERB template is a single scope: see {FileRule}.
+      #
+      # @param doc [Nokogiri::HTML4::DocumentFragment]
+      # @param marked_html [MarkedHtml] the HTML `doc` was parsed from
+      # @return [void]
+      def check_file_rules(doc, marked_html)
+        return if file_rules.empty?
+
+        scope = build_scope(doc, marked_html)
+        file_rules.each do |rule_class|
+          @offenses.concat(rule_class.check([scope], filename: @filename))
+        end
+      end
+
+      # @param doc [Nokogiri::HTML4::DocumentFragment]
+      # @param marked_html [MarkedHtml] the HTML `doc` was parsed from
+      # @return [Array<ErbElementNode, Branches>]
+      def build_scope(doc, marked_html)
+        builder = ScopeBuilder.new(marked_html) do |nokogiri_node|
+          name = nokogiri_node.name
+          next unless source_confirmed_element?(marked_html.html, name)
+
+          build_erb_element_node(nokogiri_node)
+        end
+        builder.build(doc)
       end
 
       def build_erb_element_node(nokogiri_node)

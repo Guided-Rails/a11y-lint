@@ -13,6 +13,9 @@
 # ButtonTagMissingAccessibleName:
 #   Enabled: false
 #
+# HeadingLevelSkipped:
+#   Enabled: false
+#
 # ImageSubmitTagMissingAlt:
 #   Enabled: false
 #
