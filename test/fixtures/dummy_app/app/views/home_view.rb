@@ -197,6 +197,31 @@ class HomeView < Phlex::HTML
       div { "Not allowed" }
       li { "Item" }
     end
+
+    # Good: heading one level below the previous heading
+    h2 { "Billing" }
+
+    # Good: each branch steps down one level from the h2 above
+    if invoices.any?
+      h3 { "Invoices" }
+    else
+      h3 { "Nothing to pay" }
+    end
+
+    # Good: moving back up any number of levels
+    h4 { "March" }
+    h2 { "Team" }
+
+    # Bad: h4 after h2 skips h3 (HeadingLevelSkipped)
+    h4 { "Members" }
+
+    footer_links
+  end
+
+  # Good: a method's first heading is never reported, since the heading
+  # above it is rendered by another method.
+  def footer_links
+    h3 { "Links" }
   end
 
   # Good: wrapper forwards &block to <a> — caller supplies the text.

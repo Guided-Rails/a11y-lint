@@ -77,15 +77,25 @@ module A11y
           Array(@config["accessible_wrapper_classes"]).map(&:to_s).freeze
       end
 
-      # @return [Array<Class<NodeRule>>] every rule class the
-      #   configuration doesn't disable
+      # @return [Array<Class<NodeRule>, Class<FileRule>>] every rule
+      #   class the configuration doesn't disable
       def enabled_rules
         Rules.constants.filter_map do |name|
           klass = Rules.const_get(name)
-          next unless klass.is_a?(Class) && klass < NodeRule
+          next unless rule_class?(klass)
 
           klass if enabled?(klass.rule_name)
         end
+      end
+
+      private
+
+      # @param constant [Object] a constant defined under {Rules}
+      # @return [Boolean]
+      def rule_class?(constant)
+        return false unless constant.is_a?(Class)
+
+        [NodeRule, FileRule].any? { |base| constant < base }
       end
     end
   end

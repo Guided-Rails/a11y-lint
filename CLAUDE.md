@@ -26,7 +26,8 @@ a11y-lint is a Ruby gem (v0.1.0) for accessibility linting. It uses the `A11y::L
 - **Phlex pipeline:** `PhlexRunner` parses Phlex view classes via Prism; `PhlexNode` wraps Prism AST call nodes; detects Phlex files by the presence of `def view_template`
 - **Ruby code parsing:** `RubyCode` (`lib/a11y/lint/ruby_code.rb`) — parses a Ruby code string once with Prism and exposes the resulting `CallNode`; used by `ErbNode` so rules work against a parsed AST instead of re-parsing strings
 - **Configuration:** `lib/a11y/lint/configuration.rb` — loads `.a11y-lint.yml` to enable/disable individual rules; searches upward from the target path
-- **Rules:** `lib/a11y/lint/rules/` — organized by WCAG principle (`perceivable/`, `operable/`, `understandable/`, `robust/`); rules implement `check(node)` against the shared node interface (`tag_name`, `attribute?`, `attributes`, `call_node`, `line`)
+- **Rules:** `lib/a11y/lint/rules/` — organized by WCAG principle (`perceivable/`, `operable/`, `understandable/`, `robust/`); most rules subclass `NodeRule` and implement `check(node)` against the shared node interface (`tag_name`, `attribute?`, `attributes`, `call_node`, `line`)
+- **File-level rules:** `FileRule` (`lib/a11y/lint/file_rule.rb`) is the base class for rules that need a whole file, e.g. `HeadingLevelSkipped`. A file rule gets the file's scopes (one per ERB template, one per Phlex method); a scope is the elements in document order with a `Branches` wherever the template branches. `SequenceBuilder` builds scopes from a Prism AST for both pipelines; `ErbRunner::MarkedHtml` and `ErbRunner::ScopeBuilder` first turn an ERB template into Ruby it can parse
 - **Version:** `lib/a11y/lint/version.rb`
 - **Type signatures (RBS):** `sig/a11y/lint.rbs`
 - **Tests:** `test/` directory using Minitest; test helper at `test/test_helper.rb`
